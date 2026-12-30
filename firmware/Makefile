@@ -65,9 +65,9 @@ build: $(OUTPUT).bin
 
 size: build
 	@echo '---------- Segments ----------'
-	@egrep '(ABS,CON)|(REL,CON)' $(OUTPUT).map | gawk --non-decimal-data '{dec = sprintf("%d","0x" $$2); print dec " " $$0}' | /usr/bin/sort -n -k1 | cut -f2- -d' '
+	@egrep '(ABS|REL),CON' $(OUTPUT).map | grep -v '\.ABS\.' | gawk '{print strtonum("0x" $$2) " " $$0}' | /usr/bin/sort -n -k1 | cut -f2- -d' '
 	@echo '------------------------------'
-	@stat -L --printf "Size of $(OUTPUT_NAME).bin: %s bytes\n" $(OUTPUT).bin
+	@gawk '/^:......00/ {n += strtonum("0x" substr($$0,2,2))} END {print "Size of $(OUTPUT_NAME): " n/2 " words"}' $(OUTPUT).ihx
 
 program: size
 	$(EASYPDKPROG) -n $(DEVICE) write $(OUTPUT).ihx
