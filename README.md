@@ -33,6 +33,14 @@ To set/update time, connect a Serial UART's TX pin (TTL level) to pin PA5 (PIN_R
 - Send the bytes back to back.  A gap of more than ~20 mS between bytes will cause the transmission to be ignored.
 - There is no acknowledgement, and invalid transmissions are ignored (the clock keeps its current time), so it is best to re-send the time periodically.
 
+There are also PCBs designed specifically for this firmware, which mount directly onto the back of the display and have a 3-pin header (GND, RX, VCC) instead of a push button and USB connector:
+
+| PCB | Display Size | Display | Firmware LAYOUT |
+| --- | --- | --- | --- |
+| [pcb-s16-serial-0.39in](pcb-s16-serial-0.39in/) | 0.39" | SLR0394DRC5BD | 0 (default) |
+| [pcb-s16-serial-0.56in](pcb-s16-serial-0.56in/) | 0.56" | 5643AS or 5463A | 1 |
+| [pcb-s16-serial-0.80in](pcb-s16-serial-0.80in/) | 0.80" | 8401AS-1F | 2 |
+
 ### Power Consumption
 
 This digital clock is powered via micro USB cable, although it should work at much lower voltages as well.
@@ -48,6 +56,7 @@ It isn't really suitable for long-term battery operation, as the LED based 7-seg
 - @ 2.0V = ~1mA
 
 ### PCB
+(for the default push button firmware)
 - Design Files: [KiCad](pcb-s16/)
 - Shared: [OSHPARK](https://oshpark.com/shared_projects/jvGgF1gC)
 

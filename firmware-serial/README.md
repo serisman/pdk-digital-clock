@@ -13,6 +13,15 @@ To set/update time, connect a Serial UART's TX pin (TTL level) to pin PA5 (PIN_R
 - Send the bytes back to back.  A gap of more than ~20 mS between bytes will cause the transmission to be ignored.
 - There is no acknowledgement, and invalid transmissions are ignored (the clock keeps its current time), so it is best to re-send the time periodically.
 
+### PCBs:
+These PCBs are designed for this firmware.  Make sure to build with the matching `LAYOUT` (see below).
+
+| PCB | Display Size | Display | LAYOUT |
+| --- | --- | --- | --- |
+| [pcb-s16-serial-0.39in](../pcb-s16-serial-0.39in/) | 0.39" | SLR0394DRC5BD | 0 (default) |
+| [pcb-s16-serial-0.56in](../pcb-s16-serial-0.56in/) | 0.56" | 5643AS or 5463A | 1 |
+| [pcb-s16-serial-0.80in](../pcb-s16-serial-0.80in/) | 0.80" | 8401AS-1F | 2 |
+
 ### Toolchain:
 - The open-source [Small Device C Compiler (SDCC)](http://sdcc.sourceforge.net/)
   - Requires version 4.4.0+

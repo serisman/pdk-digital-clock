@@ -1,0 +1,4 @@
+(sym_lib_table
+  (lib (name Padauk)(type Legacy)(uri ${KIPRJMOD}/libraries/Padauk.lib)(options "")(descr ""))
+  (lib (name 7-segment)(type Legacy)(uri ${KIPRJMOD}/libraries/7-segment.lib)(options "")(descr ""))
+)
