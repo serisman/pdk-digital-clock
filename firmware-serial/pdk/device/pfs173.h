@@ -34,7 +34,7 @@
 #endif
 
 #if !defined(__SDCC_pdk15)
-	#error "PFS173 needs the PDK15 backend. You must compile with the -mpdk15 option."
+	#error "PFS173/PFS123 needs the PDK15 backend. You must compile with the -mpdk15 option."
 #endif
 
 #define ILRC_FREQ           93000
@@ -90,7 +90,7 @@
 #define ADCC_ADDR           0x20
 #define ADCM_ADDR           0x21
 #define ADCR_ADDR           0x22
-//0x23
+#define ADCRL_ADDR          0x23
 #define ADCRGC_ADDR         0x24
 //0x25
 #define MISC_ADDR           0x26
@@ -99,9 +99,9 @@
 //0x2a
 #define GPCC_ADDR           0x2b
 #define GPCS_ADDR           0x2c
-//0x2d
-//0x2e
-//0x2f
+#define RFCC_ADDR           0x2d
+#define RFCCRH_ADDR         0x2e
+#define RFCCRL_ADDR         0x2f
 #define TM2C_ADDR           0x30
 #define TM2CT_ADDR          0x31
 #define TM2S_ADDR           0x32
@@ -158,6 +158,7 @@
 #define __PDK_HAS_TM3
 #define __PDK_HAS_PWMG
 #define __PDK_HAS_ADC
+#define __PDK_HAS_UNDOCUMENTED_11BIT_ADC
 #define __PDK_HAS_LCD
 
 #include "periph/accumulator.h"
@@ -173,6 +174,7 @@
 #include "periph/timer_3.h"
 #include "periph/bandgap.h"
 #include "periph/comparator.h"
+#include "periph/rfc.h"
 #include "periph/adc.h"
 #include "periph/pwmg_basic.h"
 #include "periph/misc.h"
