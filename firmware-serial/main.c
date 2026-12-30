@@ -298,7 +298,7 @@ void receive_time(void) {
   uint8_t checksum = receive_byte();
   clearPin(PIN_DEBUG);
 
-  if (checksum == hours + minutes + seconds) {
+  if (checksum == (uint8_t)(hours + minutes + seconds)) {  // Checksum is modulo 256 (PM times can sum to > 255)
     am_pm = hours >> 7;
     hours_10 = (hours >> 4) & 0b11;
     hours_01 = hours & 0b1111;
