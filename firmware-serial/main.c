@@ -317,6 +317,11 @@ __asm
 __endasm;
 }
 
+// Check that both digits of a bcd value are valid, and that the value is not larger than max (also in bcd).
+bool is_valid_bcd(uint8_t bcd, uint8_t max) {
+  return (bcd <= max) && ((bcd & 0b1111) <= 9);
+}
+
 // Receive hours, minutes, seconds, and checksum from UART, and update time variables if valid.
 // This should only be called after successful confirmation of transmission of start byte (0x00).
 void receive_time(void) {
@@ -329,20 +334,25 @@ void receive_time(void) {
   clearPin(PIN_DEBUG);
 
   if (rx_timeout) return;  // Incomplete transmission, so keep the current time
+  if (checksum != (uint8_t)(hours + minutes + seconds)) return;  // Checksum is modulo 256 (PM times can sum to > 255)
 
-  if (checksum == (uint8_t)(hours + minutes + seconds)) {  // Checksum is modulo 256 (PM times can sum to > 255)
-    am_pm = hours >> 7;
-    hours_10 = (hours >> 4) & 0b11;
-    hours_01 = hours & 0b1111;
-    minutes_10 = (minutes >> 4) & 0b111;
-    minutes_01 = minutes & 0b1111;
-    seconds_10 = (seconds >> 4) & 0b111;
-    seconds_01 = seconds & 0b1111;
+  // Ignore impossible times (valid range is 1:00:00 to 12:59:59)
+  uint8_t hours_bcd = hours & 0b01111111;  // Without am_pm indicator
+  if (!hours_bcd || !is_valid_bcd(hours_bcd, 0x12)) return;
+  if (!is_valid_bcd(minutes, 0x59)) return;
+  if (!is_valid_bcd(seconds, 0x59)) return;
 
-    setPin(PIN_DEBUG);
-    started = true;
-    clearPin(PIN_DEBUG);
-  }
+  am_pm = hours >> 7;
+  hours_10 = (hours >> 4) & 0b11;
+  hours_01 = hours & 0b1111;
+  minutes_10 = (minutes >> 4) & 0b111;
+  minutes_01 = minutes & 0b1111;
+  seconds_10 = (seconds >> 4) & 0b111;
+  seconds_01 = seconds & 0b1111;
+
+  setPin(PIN_DEBUG);
+  started = true;
+  clearPin(PIN_DEBUG);
 }
 
 // Check for UART start condition (i.e. 9 consecutive low bits @ 9600 baud).
