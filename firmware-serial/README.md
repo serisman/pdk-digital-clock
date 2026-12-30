@@ -40,6 +40,10 @@ Edit the variables at the top of the Makefile to:
           Changing this would also require changes to the UART receive code which has very precise timing requirements.
 - **TARGET_VDD_MV**: Use a different voltage while calibrating the internal oscillator (IHRC or ILRC) (defaults to 3300mV)
 - **TARGET_VDD**: Use a different voltage while the IC is operating (defaults to 3.3V)
+- **LAYOUT**: Use a different display/pcb (defaults to 0)
+  - `0`: Original 0.39" display/pcb
+  - `1`: 0.56" display/pcb with alternate pin layout
+  - `2`: 0.80" display/pcb with alternate pin layout, and separate blink segment pins
 - **DEBUG**: If set to 1, the 16-bit timer will use the less accurate internal oscillator instead of requiring an external crystal (defaults to 0)
 
 > Note: All of these variables can be changed on the commandline as well.  i.e. `make DEVICE=PFS173 clean program run` 
@@ -50,5 +54,5 @@ but it should be able to be modified to run on other 16-pin Padauk microcontroll
 Less common devices may require additional device specific include files (pdk/device/*.h) to be supplied.
 
 ### Build Stats
-- Code Size: ~365 words
-- RAM usage: 28 bytes + stack
+- Code Size: ~420 words
+- RAM usage: 29 bytes + stack
