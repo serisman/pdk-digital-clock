@@ -35,6 +35,9 @@ volatile uint8_t quarter_seconds;
 uint8_t hours_10=1, hours_01=2, minutes_10, minutes_01, seconds_10, seconds_01, am_pm;
 bool started = false;
 
+bool rx_timeout;  // Set if a UART transmission stopped part way through
+bool rx_ignore;   // Set while PIN_RX is stuck low (i.e. disconnected or unpowered transmitter)
+
 // Initialize display to ----
 bool blinking = false;
 #if (LAYOUT == 0)
@@ -226,25 +229,34 @@ void update_clock(void) {
 
 // Wait for and Read a byte from the UART (@ 9600 baud)
 // This is written in assembly as it requires very precise timing.
-// This will block until a byte is available.  It should only be called when a byte is expected to be transmitted.
-// The watchdog will reset the cpu if it gets stuck to long (i.e. bad or no communication).
+// This will block until a byte is available, or for up to ~20 mS.  It should only be called when a byte is expected to be transmitted.
+// If it times out, rx_timeout is set and any further calls return immediately (until rx_timeout is cleared).
 uint8_t receive_byte(void) __naked {
 //   uint8_t data = 0, ctr=9;
-//   while (isPinHigh(PIN_RX));  // Wait for beginning of start bit...
+//   if (rx_timeout) return 0;
+//   while (isPinHigh(PIN_RX));  // Wait for beginning of start bit... (or timeout)
 //   do {
 //     data >>= 1;
 //     // 1/2 delay...
 //     if (isPinHigh(PIN_RX)) data |= 0b10000000;
 //     // 1/2 delay...
 //   } while (--ctr);
+//   while (isPinLow(PIN_RX));   // Wait for beginning of stop bit... (or timeout)
 //   return data;
 __asm
-  clear p
   set0.io  _REG(PIN_DEBUG), #_BIT(PIN_DEBUG)
+  t0sn  _rx_timeout, #0                        ;// Don't wait again if we already timed out
+    ret   #0
+  wdreset
 
+  ;// Timeout is 7 * 256 loops * 6 cycles = ~20 mS
+  ;// Note: p doesn't need to be cleared afterwards, because all of its bits get shifted out while receiving.
+  mov   a, #7
+  mov   p, a
+  mov   a, #0
 00001$:
 	t0sn.io  _REG(PIN_RX), #_BIT(PIN_RX)         ;// Wait for PIN_RX to go low (i.e. beginning of start bit)
-		goto  00001$
+		goto  00006$
 
 	mov   a, #9
 	mov   __tmp, a
@@ -254,22 +266,22 @@ __asm
 00002$:
   sr    p ; // +1 cycle
 
-  ; // Delay till roughly halfway through the bit... +18 cycles
-  mov a, #6
+  ; // Delay till roughly halfway through the bit... +15 cycles
+  mov a, #5
 00003$:
   dzsn a
     goto  00003$
 
-  ; // +6 cycles
-  nop
-  nop
+  ; // +4 cycles
   set1.io  _REG(PIN_DEBUG), #_BIT(PIN_DEBUG)
 	t0sn.io  _REG(PIN_RX), #_BIT(PIN_RX)         ;// Skip next if PIN_RX is low
 	  set1  p, #7
 	set0.io  _REG(PIN_DEBUG), #_BIT(PIN_DEBUG)
 
-  ; // Delay till roughly at the end of the bit... +27 cycles
-  mov a, #9
+  ; // Delay till roughly at the end of the bit... +32 cycles
+  nop
+  nop
+  mov a, #10
 00004$:
   dzsn a
     goto  00004$
@@ -278,13 +290,30 @@ __asm
 	dzsn  __tmp
 		goto  00002$
 
+  ;// Timeout is 256 loops * 6 cycles = ~3 mS
+  mov   a, #0
 00005$:
 	t1sn.io  _REG(PIN_RX), #_BIT(PIN_RX)         ;// Wait for PIN_RX to go high (i.e. beginning of stop bit)
-		goto  00005$
+		goto  00007$
   set1.io  _REG(PIN_DEBUG), #_BIT(PIN_DEBUG)
 
 	mov   a, p
 	ret
+
+00006$:                                        ;// Still waiting for start bit...
+  dzsn  a
+    goto  00001$
+  dzsn  p
+    goto  00001$
+  goto  00008$
+
+00007$:                                        ;// Still waiting for stop bit...
+  dzsn  a
+    goto  00005$
+
+00008$:                                        ;// Timed out
+  set1  _rx_timeout, #0
+  ret   #0
 __endasm;
 }
 
@@ -292,11 +321,14 @@ __endasm;
 // This should only be called after successful confirmation of transmission of start byte (0x00).
 void receive_time(void) {
   setPin(PIN_DEBUG);
+  rx_timeout = false;
   uint8_t hours = receive_byte();
   uint8_t minutes = receive_byte();
   uint8_t seconds = receive_byte();
   uint8_t checksum = receive_byte();
   clearPin(PIN_DEBUG);
+
+  if (rx_timeout) return;  // Incomplete transmission, so keep the current time
 
   if (checksum == (uint8_t)(hours + minutes + seconds)) {  // Checksum is modulo 256 (PM times can sum to > 255)
     am_pm = hours >> 7;
@@ -315,8 +347,11 @@ void receive_time(void) {
 
 // Check for UART start condition (i.e. 9 consecutive low bits @ 9600 baud).
 // Receive and update time if start condition was found.
+// If PIN_RX is stuck low, it is ignored until it goes high again so that the clock can keep running.
 void poll_rx(void) {
-  if (isPinLow(PIN_RX)) {
+  if (isPinHigh(PIN_RX)) {
+    rx_ignore = false;
+  } else if (!rx_ignore) {
     __disgint();
 
     setPin(PIN_DEBUG);
@@ -328,9 +363,10 @@ void poll_rx(void) {
     // We should ignore low states that last for more than a full start byte, so we can test for > ~950 uS (~498 cycles).
     // Each loop iteration is about 10 cycles, so with some tolerance we test for > 32 & < 52 times through the loop...
     uint8_t ctr = 255;
-    while (isPinLow(PIN_RX)) { // Wait for end of potential start byte (0x00 = 9-bits of low state)...
-      if (ctr) ctr--;
+    while (isPinLow(PIN_RX) && ctr) { // Wait for end of potential start byte (0x00 = 9-bits of low state)...
+      ctr--;
     }
+    if (!ctr) rx_ignore = true; // Low for too long (~5 mS)
     ctr = 255-ctr;
     if (ctr > 32 && ctr < 52) { // Check if length of low state indicates start byte...
       receive_time();
