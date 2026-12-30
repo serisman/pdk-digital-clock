@@ -4,6 +4,8 @@
 # Creation Date: 2020-06-25
 # License: GPLv3
 
+# NOTE:  If easypdkprog can't find the hardware, use Device Manager to force it to 'USB Serial Device', possibly COM2 (or other low #).
+#        Version 10.0.26100.9278 (6/21/2006) seems to work fine.
 # ---------------------------------------------------------------------
 
 #DEVICE = PMS152
