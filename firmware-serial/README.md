@@ -22,6 +22,8 @@ These PCBs are designed for this firmware.  Make sure to build with the matching
 | [pcb-s16-serial-0.56in](../pcb-s16-serial-0.56in/) | 0.56" | 5643AS or 5463A | 1 |
 | [pcb-s16-serial-0.80in](../pcb-s16-serial-0.80in/) | 0.80" | 8401AS-1F | 2 |
 
+For larger displays, see [firmware-serial-big](../firmware-serial-big/), which uses a separate 74HC595 for each digit.
+
 ### Toolchain:
 - The open-source [Small Device C Compiler (SDCC)](http://sdcc.sourceforge.net/)
   - Requires version 4.4.0+

@@ -41,6 +41,12 @@ There are also PCBs designed specifically for this firmware, which mount directl
 | [pcb-s16-serial-0.56in](pcb-s16-serial-0.56in/) | 0.56" | 5643AS or 5463A | 1 |
 | [pcb-s16-serial-0.80in](pcb-s16-serial-0.80in/) | 0.80" | 8401AS-1F | 2 |
 
+### Alternate Firmware (Serial, Big)
+- Link: [Firmware-Serial-Big](firmware-serial-big/)
+
+This is a variation of the serial firmware for larger displays, which drives each digit with its own (chained) 74HC595 shift register.
+The time is set using the same serial command as above.
+
 ### Power Consumption
 
 This digital clock is powered via micro USB cable, although it should work at much lower voltages as well.
